@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# Materialized from data/errors.csv.zip by unzip.sh (regenerable):
+/data/errors.csv
+# Generated outputs (regenerate with run_rqs.sh):
+/outputs/*.png
+/outputs/*.txt

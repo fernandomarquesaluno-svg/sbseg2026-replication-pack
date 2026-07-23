@@ -1,0 +1,16 @@
+[project]
+name = "sbseg2026-replication-package"
+version = "1.0.0"
+description = "Replication package for the SBSEG 2026 RV4Android tool paper (gov.br JCA study)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "matplotlib>=3.8",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
