@@ -8,11 +8,12 @@ Este README descreve o ambiente, a instalação, o teste mínimo e como verifica
 
 ## Selos considerados
 
-Esta revisão considera **Artefatos Disponíveis (SeloD)** e **Artefatos Funcionais (SeloF)**, correspondentes às pendências D2, D4, F1, F2, F3 e F5 da Rodada 1. As instruções seguem o [modelo de README da CTA do SBSeg 2026](https://doc-artefatos.github.io/sbseg2026/subinstrucoes.html).
+Os selos solicitados para o JEMS 2610 são **Artefatos Disponíveis (SeloD)**, **Artefatos Funcionais (SeloF)**, **Artefatos Sustentáveis (SeloS)** e **Experimentos Reprodutíveis (SeloR)**. A reprodução descrita abaixo cobre a análise dos dados distribuídos. O documento segue o [modelo de README da CTA do SBSeg 2026](https://doc-artefatos.github.io/sbseg2026/subinstrucoes.html).
 
 ## Informações básicas
 
 - **Ambiente validado em 7 de dezembro de 2026.** Windows 11 Pro (build 26300), x86-64, Git Bash, AMD Ryzen 7 5700G (8 núcleos, 16 threads) e aproximadamente 15,4 GiB de RAM visível ao sistema. A validação começou em um clone novo, sem ambiente virtual, CSV extraído, saídas ou caches locais de Python, uv e Matplotlib.
+- **Ambiente da Rodada 1 da CTA.** O parecer registra uma VM Ubuntu 24.04 (KVM), com 4 vCPU e 12 GB de RAM. Após instalar uv 0.13.13 com pipx, a CTA executou a instalação, as três análises e os testes no commit avaliado. O pytest registrou 8 testes aprovados em 2,97 s.
 - **Hardware.** O processamento é local em CPU. O Matplotlib usa o backend não interativo Agg para gravar o PNG, sem exigir GPU ou interface gráfica. Em Linux x86-64, use Bash e os utilitários equivalentes listados abaixo. As medições desta revisão são do Windows.
 - **Disco medido.** Aproximadamente 119 MiB no checkout após o teste, incluindo `.git`, `.venv` e arquivos gerados, mais cerca de 94 MiB no cache de uv e 61 MiB na instalação do Python gerenciada pelo uv. O CSV extraído ocupa 12,4 MiB. São somas dos tamanhos lógicos dos arquivos, com possível compartilhamento de arquivos entre cache e ambiente.
 - **Estimativa para planejamento.** Reserve 1 GiB de disco livre e 2 GiB de RAM disponível para a execução local das análises e dos testes. Os mínimos de CPU e RAM e o pico de consumo de memória não foram medidos.
@@ -25,6 +26,7 @@ Esta revisão considera **Artefatos Disponíveis (SeloD)** e **Artefatos Funcion
 | CPython | `>=3.11` declarado em [pyproject.toml](pyproject.toml) e [uv.lock](uv.lock). Validação com CPython 3.13.15 de 64 bits. |
 | uv | Gerencia o Python, o ambiente virtual e a instalação travada. Versão usada 0.12.13. |
 | Bash e utilitários | Bash 5.3.15, Info-ZIP UnZip 6.00 e GNU coreutils 8.32 no Git Bash. A extração usa `dirname` e `wc`. O atalho `run_rqs.sh` usa também `tee` e `ls`. |
+| curl e sh | Usados no exemplo de instalação oficial do uv no Ubuntu. As versões desses utilitários no ambiente da CTA não foram informadas. |
 | Git | 2.56.0.windows.4 usado para obter o checkout. |
 | Matplotlib | `>=3.8` declarado, 3.11.1 no lockfile. Usado na geração do gráfico. |
 | pytest | `>=8.0` declarado no grupo de desenvolvimento, instalado por padrão pelo uv. Versão travada 9.1.1. |
@@ -37,7 +39,21 @@ O pacote lê CSVs locais e grava saídas no próprio checkout. Os 33 apps aparec
 
 ## Instalação
 
-Instale o Git, o Bash, os utilitários da tabela e o [uv](https://docs.astral.sh/uv/getting-started/installation/). No Windows, execute os blocos em Git Bash com `uv` no `PATH`. Use um checkout novo do repositório e mantenha o diretório raiz como diretório de trabalho. Para avaliar uma revisão específica, selecione o commit correspondente antes de executar o bloco de instalação.
+No Ubuntu 24.04, instale os pré-requisitos do sistema e use o instalador oficial do uv com a versão usada na validação local. O segundo bloco instala o uv na conta do usuário.
+
+```bash
+sudo apt-get update
+sudo apt-get install -y git bash coreutils unzip curl ca-certificates
+```
+
+```bash
+curl -fsSLo uv-install.sh https://astral.sh/uv/0.12.13/install.sh &&
+  sh uv-install.sh
+export PATH="$HOME/.local/bin:$PATH"
+uv --version
+```
+
+No Windows, instale o [uv](https://docs.astral.sh/uv/getting-started/installation/) para a sua conta e execute os blocos seguintes em Git Bash com `uv` no `PATH`. Use um checkout novo e mantenha o diretório raiz como diretório de trabalho. Selecione o commit ou a tag em avaliação antes de sincronizar as dependências.
 
 ```bash
 git clone https://github.com/fernandomarquesaluno-svg/sbseg2026-replication-pack.git
@@ -57,15 +73,18 @@ A sincronização deve terminar com código zero e criar `.venv/`. A extração 
 Após a instalação, execute na raiz:
 
 ```bash
-uv run src/rq1.py &&
-uv run pytest -v tests/test_parity.py::test_rq1_counts
+uv run pytest -v
 ```
 
-O teste mínimo passa se os dois comandos terminarem com código zero, as linhas calculadas de RQ1 mostrarem 33 apps, 30 afetados, 424 violações distintas e 79885 ocorrências brutas, e o pytest informar `1 passed`. O script imprime uma linha final iniciada por `expected:` com os valores de referência. O teste compara os valores calculados com essas referências.
+O teste mínimo passa se o comando terminar com código zero e o resumo do pytest informar `8 passed`. A suíte verifica os totais, a tabela por especificação, o hashing fraco e as estatísticas de tempo. O roteiro de RQ3 abaixo também verifica a geração do PNG.
 
 ## Experimentos
 
 Execute cada comando na raiz após a instalação. Os scripts usam os CSVs fornecidos, com as opções padrão e sem ajustes de configuração. Os tempos observados e a estimativa de recursos para os três experimentos constam em [Informações básicas](#informações-básicas).
+
+### Proveniência dos dados
+
+Segundo o parecer da Rodada 1, a coleta original empregou RV4Android para instrumentar 33 apps gov.br e [APE](https://github.com/phtcosta/ape) para explorar os apps instrumentados, com orçamento de 1 hora por app num emulador Android API 30 x86-64. Os eventos de violação nos logs deram origem ao CSV distribuído. O pacote contém os CSVs anonimizados e o código de análise. Os APKs, os logs originais e a configuração exata do pipeline de coleta não estão incluídos. O link para APE identifica o componente de exploração. A revisão não obteve uma referência verificável ao checkout exato do RV4Android nem comandos suficientes para repetir a coleta.
 
 ### RQ1 — prevalência de violações e métodos executados
 
@@ -73,7 +92,7 @@ Execute cada comando na raiz após a instalação. Os scripts usam os CSVs forne
 uv run src/rq1.py
 ```
 
-**Resultado esperado.** Em `data/errors_per_app.csv` há 33 apps executados. Cruzando esse total com `data/errors.csv`, o script informa 30 apps afetados (90,9%), 424 violações distintas e 79.885 ocorrências brutas. Entre os 33 apps, o mínimo de métodos executados é 176 e a mediana é 4.529.
+**Resultado esperado.** Em `data/errors_per_app.csv` há 33 apps executados. Cruzando esse total com `data/errors.csv`, o script informa 30 apps afetados (90,9%), 424 violações distintas e 79.885 ocorrências brutas. Entre os 33 apps, o mínimo de métodos executados é 176 e a mediana é 4.529. O campo `methods_executed` está congelado no CSV por app. As estatísticas são recalculadas a partir dessa coluna, e os eventos de cobertura necessários para recontar os métodos não integram o pacote.
 
 ### RQ2 — violações por especificação e hashing fraco (Tabela 1)
 
@@ -102,21 +121,17 @@ uv run pytest -v tests/test_parity.py::test_time_to_first_stats &&
 test -s outputs/time_to_first_ecdf.png
 ```
 
-**Resultado esperado.** O script agrupa as linhas de `data/errors.csv` pela mesma chave e usa o menor `time` de cada violação. O tempo é medido em segundos desde o primeiro erro registrado para cada app. As 424 violações distintas em 30 apps têm **mediana de 1 s**. Até 1 s são 271/424 (63,9%), até 10 min são 407/424 (96,0%) e o máximo é 3.274 s. O script informa `n=424 bugs, 30 apps` e grava `outputs/time_to_first_ecdf.png`, com a ECDF agregada e as curvas por app. O teste direcionado verifica os tempos e o último comando verifica que o PNG existe e tem conteúdo. Na validação, o Pillow leu e verificou um PNG de 1.373 × 839 pixels. O marcador textual `<1s` do gráfico em x=1 usa o limiar inclusivo `time <= 1`. O gráfico também registra a ressalva do log truncado de `app19.apk`.
+**Resultado esperado.** O script agrupa as linhas de `data/errors.csv` pela mesma chave e usa o menor `time` de cada violação. O tempo é medido em segundos desde o primeiro erro registrado para cada app. Esse é o marco zero para interpretar a mediana e a proporção em até 1 s. Os CSVs distribuídos não permitem calcular o tempo desde o início da execução. As 424 violações distintas em 30 apps têm **mediana de 1 s**. Até 1 s são 271/424 (63,9%), até 10 min são 407/424 (96,0%) e o máximo é 3.274 s. O script informa `n=424 bugs, 30 apps` e grava `outputs/time_to_first_ecdf.png`, com a ECDF agregada e as curvas por app. O teste direcionado verifica os tempos e o último comando verifica que o PNG existe e tem conteúdo. Na validação, o Pillow leu e verificou um PNG de 1.373 × 839 pixels. O marcador textual `<1s` do gráfico em x=1 usa o limiar inclusivo `time <= 1`. O gráfico também registra a ressalva do log truncado de `app19.apk`. A [ECDF de referência](figures/time_to_first_ecdf.png) foi regenerada a partir dos CSVs com Matplotlib 3.11.1 e está versionada para consulta. Ela não foi comparada visualmente com a Figura 2 do PDF publicado.
 
-### Verificação completa
+### Execução em lote e integração contínua
 
-```bash
-uv run pytest -v
-```
-
-**Resultado esperado.** Código de saída zero e `8 passed`. Para executar as três análises em sequência e gravar também `outputs/rq1.txt` e `outputs/rq2.txt`, use `bash run_rqs.sh`.
+Para executar as três análises em sequência e gravar também `outputs/rq1.txt` e `outputs/rq2.txt`, use `bash run_rqs.sh`. O [workflow de integração contínua](.github/workflows/validacao.yml) executa a instalação travada, a extração, as três análises e o teste mínimo no Ubuntu 24.04.
 
 ## Validação da Rodada 1
 
 No clone limpo do commit avaliado (`0962ae80b1b3`), `uv sync --locked`, `bash unzip.sh`, os três scripts e `uv run pytest -v` terminaram com código zero. Os resultados calculados coincidiram com os valores indicados nas três subseções, incluindo a mediana verificada pela suíte, a geração do ECDF e os oito testes aprovados.
 
-A informação disponível sobre a Rodada 1 menciona uma falha de inspeção. O relatório completo, a linha de comando, o diretório de trabalho e a saída de erro da CTA não estavam disponíveis. A inspeção local confirmou que o commit avaliado contém o README, o manifesto, o lockfile, o ZIP e os scripts. Essa checagem não reproduz o comando da CTA e a causa da falha permanece indeterminada.
+A Rodada 1 mostra um trecho truncado do comando que falhou. O trecho começa em `cd /artefato`, lê o manifesto e os scripts, lista os diretórios e verifica `uv` e `python3`. A parte visível após o `cd` foi checada na raiz local, onde a leitura, as listagens e a descoberta dos executáveis funcionaram. O parecer confirma que o uv estava ausente no início da execução na VM, mas a linha completa, a saída de erro e o código de saída da inspeção não foram exibidos. A causa exata da falha permanece indeterminada.
 
 ## Licença e citação
 
